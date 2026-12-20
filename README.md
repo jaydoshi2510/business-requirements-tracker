@@ -8,7 +8,7 @@ a traceability view, and a coverage report that shows where the gaps are.
 > **Honest framing:** this is a portfolio project I built to practise and
 > demonstrate business-analysis documentation and traceability concepts,
 > alongside my IT support / application support background. The demo data is
-> a fictional helpdesk-portal example — it is not work from a BA role.
+> a fictional helpdesk-portal example, it is not work from a BA role.
 
 ## The problem
 
@@ -21,45 +21,45 @@ requirements specification from them.
 
 ## Features
 
-- **Projects** — group requirements by initiative.
-- **Requirements** — title, description, type (`functional` /
+- **Projects**, group requirements by initiative.
+- **Requirements**, title, description, type (`functional` /
   `non-functional`), MoSCoW priority (`Must` / `Should` / `Could` /
   `Won't`), status (`draft` / `approved` / `in-progress` / `done`), and
   source/stakeholder (who asked for it, and how it was elicited).
-- **User stories** — *As a … / I want … / So that …*, linked to a
+- **User stories**, *As a … / I want … / So that …*, linked to a
   requirement, with their own status.
-- **Acceptance criteria** — *Given / When / Then*, linked to a user story
+- **Acceptance criteria**, *Given / When / Then*, linked to a user story
   and/or directly to a requirement (handy for non-functional requirements
   like performance, which often have no story).
-- **Traceability view** — requirement → stories → criteria → status, with
+- **Traceability view**, requirement → stories → criteria → status, with
   gaps called out explicitly.
-- **Coverage report** — % of requirements with stories, % with acceptance
+- **Coverage report**, % of requirements with stories, % with acceptance
   criteria, and breakdowns by status, priority, and type.
-- **Search & filter** — keyword search across title/description/source;
+- **Search & filter**, keyword search across title/description/source;
   filter by project, status, priority, or type.
-- **Export** — a Markdown requirements specification, plus CSV and JSON.
-- **Seed demo data** — a fictional helpdesk-portal project (6 requirements,
+- **Export**, a Markdown requirements specification, plus CSV and JSON.
+- **Seed demo data**, a fictional helpdesk-portal project (6 requirements,
   4 stories, 5 acceptance criteria) so you can explore immediately.
 
 ## BA concepts used, briefly
 
-- **Functional vs non-functional requirements** — what the system *does*
+- **Functional vs non-functional requirements**, what the system *does*
   (submit a ticket) vs how well it must do it (pages load in < 2 s, WCAG
   2.2 AA).
-- **MoSCoW prioritization** — Must / Should / Could / Won't (this time),
+- **MoSCoW prioritization**, Must / Should / Could / Won't (this time),
   used to scope a release with stakeholders.
-- **User stories** — requirements from the user's perspective, keeping the
+- **User stories**, requirements from the user's perspective, keeping the
   *why* ("so that…") attached to the *what*.
-- **Acceptance criteria (Given/When/Then)** — testable conditions that define
+- **Acceptance criteria (Given/When/Then)**, testable conditions that define
   "done" before development starts.
-- **Traceability** — following a requirement through stories and criteria
+- **Traceability**, following a requirement through stories and criteria
   to its status, so impact of a change (or a missing test) is visible.
-- **Source/stakeholder** — recording where each requirement came from
+- **Source/stakeholder**, recording where each requirement came from
   (interview, survey, policy) so it can be validated later.
 
 ## Tech
 
-- Python 3.10+ — **standard library only** (`argparse`, `sqlite3`, `csv`,
+- Python 3.10+, **standard library only** (`argparse`, `sqlite3`, `csv`,
   `json`); nothing to install.
 - SQLite database file, configurable with `--db` (default
   `requirements.db`, git-ignored).
@@ -112,11 +112,11 @@ REQ-2   [in-progress] [Must  ] [functional] Track ticket status  (source: Employ
 REQ-3   [approved   ] [Should] [functional] Email notifications on status change  (source: IT Service Desk lead)
   └─ US-4 [approved]: As an employee, I want an email when my ticket is updated, so that I don't have to keep checking the portal.
 REQ-4   [draft      ] [Could ] [functional] Search the knowledge base  (source: Employee survey)
-    (no stories or criteria yet — traceability gap)
+    (no stories or criteria yet, traceability gap)
 REQ-5   [approved   ] [Must  ] [non-functional] Portal pages load quickly  (source: IT operations)
   └─ AC-5 (direct): Given the portal is under peak load (200 concurrent users), When an employee opens the ticket form, Then the page finishes loading within 2 seconds.
 REQ-6   [draft      ] [Should] [non-functional] Meet WCAG 2.2 AA accessibility  (source: HR / accessibility policy)
-    (no stories or criteria yet — traceability gap)
+    (no stories or criteria yet, traceability gap)
 ```
 
 Exporting a requirements specification (Markdown; `csv` and `json` also
@@ -198,9 +198,9 @@ business-requirements-tracker/
 
 ## What this demonstrates
 
-- Translating BA documentation practices — elicitation source tracking,
+- Translating BA documentation practices, elicitation source tracking,
   MoSCoW prioritization, user stories, Given/When/Then acceptance criteria,
-  and requirements traceability — into a working, tested tool.
+  and requirements traceability, into a working, tested tool.
 - Relational data modelling in SQLite with foreign keys and check
   constraints enforcing the allowed types, priorities, and statuses.
 - A clean `argparse` CLI with subcommands, validation with clear error
@@ -218,4 +218,4 @@ business-requirements-tracker/
 
 ## License
 
-MIT — see [LICENSE](LICENSE). © 2026 Jay Doshi.
+MIT, see [LICENSE](LICENSE). © 2026 Jay Doshi.
