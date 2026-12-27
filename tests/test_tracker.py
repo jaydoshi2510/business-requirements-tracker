@@ -1,4 +1,4 @@
-"""Tests for tracker.py — run: python3 -m unittest discover -s tests -v"""
+"""Tests for tracker.py, run: python3 -m unittest discover -s tests -v"""
 
 import csv
 import io
@@ -201,3 +201,48 @@ class TestCli(TrackerTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGapReport(TrackerTestCase):
+    def test_seed_gaps(self):
+        pid = tracker.seed_demo(self.conn)
+        gaps = tracker.gap_report(self.conn, pid)
+        blocking = [g for g in gaps if g["severity"] == "blocking"]
+        # REQ-3 is approved with a story but no acceptance criteria.
+        self.assertEqual([g["requirement_id"] for g in blocking], [3])
+        # Warnings: US-4 has no criteria, REQ-4 and REQ-6 are empty drafts.
+        self.assertEqual(len(gaps), 4)
+        self.assertEqual(gaps[0]["severity"], "blocking")
+
+    def test_must_without_criteria_is_blocking(self):
+        pid = tracker.add_project(self.conn, "Portal")
+        tracker.add_requirement(self.conn, pid, "Login", priority="Must",
+                                status="draft", source="Security team")
+        gaps = tracker.gap_report(self.conn, pid)
+        self.assertEqual(gaps[0]["severity"], "blocking")
+        self.assertIn("Must requirement", gaps[0]["issue"])
+
+    def test_direct_criteria_without_story_is_not_a_gap(self):
+        pid = tracker.add_project(self.conn, "Portal")
+        rid = tracker.add_requirement(
+            self.conn, pid, "Fast pages", req_type="non-functional",
+            priority="Must", status="approved", source="IT operations")
+        tracker.add_criterion(self.conn, "peak load", "page opens",
+                              "it loads in 2s", requirement_id=rid)
+        self.assertEqual(tracker.gap_report(self.conn, pid), [])
+
+    def test_missing_source_warns(self):
+        pid = tracker.add_project(self.conn, "Portal")
+        rid = tracker.add_requirement(self.conn, pid, "Login",
+                                      priority="Could", status="draft")
+        tracker.add_criterion(self.conn, "valid credentials",
+                              "I submit the form", "I reach the dashboard",
+                              requirement_id=rid)
+        gaps = tracker.gap_report(self.conn, pid)
+        self.assertEqual(len(gaps), 1)
+        self.assertIn("no source", gaps[0]["issue"])
+
+    def test_gaps_cli_exit_codes(self):
+        self.assertEqual(tracker.main(["--db", self.db, "gaps"]), 0)
+        tracker.main(["--db", self.db, "seed"])
+        self.assertEqual(tracker.main(["--db", self.db, "gaps"]), 1)
