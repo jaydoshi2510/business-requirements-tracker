@@ -35,6 +35,11 @@ requirements specification from them.
   gaps called out explicitly.
 - **Coverage report**, % of requirements with stories, % with acceptance
   criteria, and breakdowns by status, priority, and type.
+- **Gaps report**, the specific requirements behind those percentages,
+  blocking gaps first (a Must requirement, or one already approved, in
+  progress, or done, with no acceptance criteria), then warnings (empty
+  drafts, stories with no criteria, missing source). Exits `1` when a
+  blocking gap exists, so it can gate a script or a review checklist.
 - **Search & filter**, keyword search across title/description/source;
   filter by project, status, priority, or type.
 - **Export**, a Markdown requirements specification, plus CSV and JSON.
@@ -63,7 +68,7 @@ requirements specification from them.
   `json`); nothing to install.
 - SQLite database file, configurable with `--db` (default
   `requirements.db`, git-ignored).
-- `unittest` test suite (21 tests) using temporary databases.
+- `unittest` test suite (26 tests) using temporary databases.
 
 ## Setup
 
@@ -96,7 +101,17 @@ Coverage report
 
 The coverage numbers are deliberately imperfect: the demo includes
 requirements with no stories yet (knowledge-base search, accessibility) so
-the traceability gaps are visible rather than hidden.
+the traceability gaps are visible rather than hidden. The `gaps` command
+names them one by one:
+
+```console
+$ python3 tracker.py gaps
+Documentation gaps: 4 (1 blocking)
+[BLOCKING] REQ-3 Email notifications on status change: approved requirement has no acceptance criteria
+[WARNING] REQ-3 Email notifications on status change: user story US-4 has no acceptance criteria
+[WARNING] REQ-4 Search the knowledge base: no user story or acceptance criteria yet
+[WARNING] REQ-6 Meet WCAG 2.2 AA accessibility: no user story or acceptance criteria yet
+```
 
 ```console
 $ python3 tracker.py trace
@@ -171,18 +186,20 @@ python3 tracker.py --db my-project.db report   # use a different database file
 Run `python3 tracker.py --help` or `python3 tracker.py <command> --help`
 for all subcommands: `init`, `seed`, `add-project`, `list-projects`,
 `add-requirement`, `list-requirements`, `add-story`, `list-stories`,
-`add-criterion`, `list-criteria`, `trace`, `report`, `search`, `export`.
+`add-criterion`, `list-criteria`, `trace`, `report`, `gaps`, `search`,
+`export`.
 
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
-# Ran 21 tests ... OK
+# Ran 26 tests ... OK
 ```
 
 Tests cover CRUD and validation (bad priority/type/status, orphan links,
 criteria with no link), seed idempotency, coverage math, traceability
-structure, search/filter, all three export formats, and the CLI end to end.
+structure, gap rules and exit codes, search/filter, all three export
+formats, and the CLI end to end.
 
 ## Project structure
 
@@ -190,7 +207,7 @@ structure, search/filter, all three export formats, and the CLI end to end.
 business-requirements-tracker/
 ├── tracker.py            # CLI, SQLite schema, queries, reports, exports, seed data
 ├── tests/
-│   └── test_tracker.py   # 21 unittest tests (temporary databases)
+│   └── test_tracker.py   # 26 unittest tests (temporary databases)
 ├── README.md
 ├── LICENSE               # MIT
 └── .gitignore            # ignores *.db, __pycache__, exported specs

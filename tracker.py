@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Business Requirements Tracker — a portfolio CLI for BA documentation concepts.
+"""Business Requirements Tracker, a portfolio CLI for BA documentation concepts.
 
 Tracks projects, requirements (functional / non-functional, MoSCoW priority,
 status, source/stakeholder), user stories (As a / I want / So that), and
@@ -277,6 +277,41 @@ def coverage_report(conn, project_id=None) -> dict:
     }
 
 
+def gap_report(conn, project_id=None) -> list[dict]:
+    """List documentation gaps, blocking first.
+
+    Blocking: a Must requirement with no acceptance criteria anywhere,
+    or a requirement already approved, in progress, or done with no
+    criteria, because "done" cannot be tested. Warning: no story and
+    no direct criteria, a story with no criteria of its own, or no
+    source/stakeholder recorded. A non-functional requirement with
+    direct criteria and no story is not a gap.
+    """
+    gaps = []
+    for entry in traceability(conn, project_id=project_id):
+        r = entry["requirement"]
+        criteria = len(entry["direct_criteria"]) + sum(
+            len(story["criteria"]) for story in entry["stories"])
+        def add(severity, issue):
+            gaps.append({"severity": severity, "requirement_id": r["id"],
+                         "title": r["title"], "issue": issue})
+        if criteria == 0 and r["priority"] == "Must":
+            add("blocking", "Must requirement has no acceptance criteria")
+        elif criteria == 0 and r["status"] in ("approved", "in-progress", "done"):
+            add("blocking", f"{r['status']} requirement has no acceptance criteria")
+        if not entry["stories"] and not entry["direct_criteria"]:
+            if criteria == 0 and r["priority"] != "Must" and r["status"] == "draft":
+                add("warning", "no user story or acceptance criteria yet")
+        for story in entry["stories"]:
+            if not story["criteria"]:
+                add("warning", f"user story US-{story['id']} has no acceptance criteria")
+        if not r["source"]:
+            add("warning", "no source or stakeholder recorded")
+    order = {"blocking": 0, "warning": 1}
+    gaps.sort(key=lambda g: (order[g["severity"]], g["requirement_id"], g["issue"]))
+    return gaps
+
+
 # --------------------------------------------------------------------------- #
 # Export
 # --------------------------------------------------------------------------- #
@@ -306,7 +341,7 @@ def export_markdown(conn, project_id=None) -> str:
                 f"- Type: {r['req_type']}",
                 f"- Priority (MoSCoW): {r['priority']}",
                 f"- Status: {r['status']}",
-                f"- Source / stakeholder: {r['source'] or '—'}",
+                f"- Source / stakeholder: {r['source'] or '(none recorded)'}",
                 "",
             ]
             if r["description"]:
@@ -497,6 +532,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("report", help="Coverage report")
     sp.add_argument("--project-id", type=int)
 
+    sp = sub.add_parser("gaps", help="List documentation gaps, blocking first")
+    sp.add_argument("--project-id", type=int)
+
     sp = sub.add_parser("search", help="Search requirements by keyword")
     sp.add_argument("query")
     sp.add_argument("--project-id", type=int)
@@ -514,6 +552,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         init_db(conn)
         cmd = args.command
+        exit_code = 0
 
         if cmd == "init":
             print(f"Initialized database: {args.db}")
@@ -565,7 +604,7 @@ def main(argv: list[str] | None = None) -> int:
                 r = entry["requirement"]
                 print(_fmt_requirement(r))
                 if not entry["stories"] and not entry["direct_criteria"]:
-                    print("    (no stories or criteria yet — traceability gap)")
+                    print("    (no stories or criteria yet, traceability gap)")
                 for s in entry["stories"]:
                     print(f"  └─ US-{s['id']} [{s['status']}]: As {s['as_a']}, "
                           f"I want {s['i_want']}, so that {s['so_that']}.")
@@ -589,8 +628,18 @@ def main(argv: list[str] | None = None) -> int:
                                ("By priority (MoSCoW)", "by_priority"),
                                ("By type", "by_type")):
                 breakdown = ", ".join(f"{k}={v}" for k, v in
-                                      sorted(report[key].items())) or "—"
+                                      sorted(report[key].items())) or "(none)"
                 print(f"  {label + ':':<25}{breakdown}")
+        elif cmd == "gaps":
+            gaps = gap_report(conn, args.project_id)
+            blocking = sum(1 for g in gaps if g["severity"] == "blocking")
+            print(f"Documentation gaps: {len(gaps)} ({blocking} blocking)")
+            for g in gaps:
+                print(f"[{g['severity'].upper()}] REQ-{g['requirement_id']} "
+                      f"{g['title']}: {g['issue']}")
+            if not gaps:
+                print("No gaps found.")
+            exit_code = 1 if blocking else 0
         elif cmd == "search":
             hits = search(conn, args.query, args.project_id)
             for r in hits:
@@ -604,7 +653,7 @@ def main(argv: list[str] | None = None) -> int:
                       f"({len(text)} chars)")
             else:
                 sys.stdout.write(text)
-        return 0
+        return exit_code
     except (ValueError, sqlite3.IntegrityError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
